@@ -1,0 +1,10 @@
+98/98 translation units compiled (Clang 19/LLD, NDK r16b)
+Class:                             ELF32
+Type:                              DYN (Shared object file)
+Machine:                           ARM
+0x00000001 (NEEDED)                     Shared library: [liblog.so]
+0x00000001 (NEEDED)                     Shared library: [libdl.so]
+0x00000001 (NEEDED)                     Shared library: [libm.so]
+0x00000001 (NEEDED)                     Shared library: [libc.so]
+373: 000879ed   820 FUNC    GLOBAL DEFAULT   13 Java_com_nyxlauncher_app_Build69Profile_nativeConfigure
+1870: 00088209   244 FUNC    GLOBAL DEFAULT   13 JNI_OnLoad

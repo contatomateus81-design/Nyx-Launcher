@@ -1,0 +1,7 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'com.nyxlauncher.app'
+ compileSdk 35
+ defaultConfig { applicationId 'com.nyxlauncher.app'; minSdk 24; targetSdk 35; versionCode 4; versionName '0.4.0-prealpha' }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

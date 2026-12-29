@@ -1,0 +1,44 @@
+--- a/Android.mk
++++ b/Android.mk
+@@ -29,6 +29,9 @@
+ FILE_LIST += $(wildcard $(LOCAL_PATH)/vendor/imgui/*.cpp)
+ FILE_LIST += $(wildcard $(LOCAL_PATH)/vendor/hash/md5.cpp)
+ 
++# Orphan modules: not referenced by the active client and missing dependencies upstream.
++FILE_LIST := $(filter-out $(LOCAL_PATH)/game/audiostream.cpp $(LOCAL_PATH)/game/snapshothelper.cpp $(LOCAL_PATH)/game/textdraw.cpp $(LOCAL_PATH)/net/textdrawpool.cpp,$(FILE_LIST))
++
+ LOCAL_SRC_FILES := $(FILE_LIST:$(LOCAL_PATH)/%=%)
+ 
+ LOCAL_C_INCLUDES := $(LOCAL_PATH)
+--- a/game/patches.cpp
++++ b/game/patches.cpp
+@@ -253,18 +253,6 @@
+ 
+     //ApplyTracksPatches();
+     ApplyRadarPatches();
+-    ApplySCPatches();
+-}
+-
+-void ApplySCPatches()
+-{
+-	FLog("ApplySCAndPatches [0]");
+-
+-	uintptr_t g_libSCAnd = ARMHook::getLibraryAddress("libSCAnd.so");
+-        ARMHook::unprotect(g_libSCAnd + 0x31C149, 1);
+-        *(bool*)(g_libSCAnd + 0x31C149) = true;
+-	
+-        FLog("ApplySCAndPatches [libSCAnd.so wasted]");
+ }
+ 
+ void ApplySAMPPatchesInGame()
+--- a/checkfilehash.cpp
++++ b/checkfilehash.cpp
+@@ -5,7 +5,7 @@
+  
+ #include "main.h"
+ #include "vendor/hash/md5.h"
+-#include "CheckFileHash.h"
++#include "checkfilehash.h"
+ 
+ bool CheckFile(mdFile* mdChkFile);
+ 

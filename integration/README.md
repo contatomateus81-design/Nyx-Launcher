@@ -1,0 +1,7 @@
+# Montagem local experimental do Nyx / GTA 2.00
+
+Use somente com cópias e dependências que você tem autorização para usar. Este kit não contém APK do GTA, libs proprietárias, cache ou chaves. Use o APK FLA+AML analisado como `--donor`, compile a `libsamp.so` ARMv7 conforme `../native/BUILD-ARMV7.md` e passe-a em `--samp`. O SHA-256 do motor é validado. O motor exporta a ponte da Activity original; no build local, o Nyx chama a inicialização original no próprio app e carrega a libsamp com o perfil escolhido. Nenhuma alteração em licença/fluxo Social Club foi adicionada pelo integrador.
+
+`python3 integration/build-local.py --help`: requer JDK 17, APKTool 2.11.1, aapt2 recente do SDK, android.jar API 35, r8.jar (D8), apksigner.jar e keystore de debug padrão (alias androiddebugkey, senha android). Execute com `--output Nyx-local.apk` e os demais caminhos. Compare a saída em resultado-build.txt com a sua.
+
+Ainda requer dados e expansões autorizados do GTA 2.00 e recursos compatíveis do Build 69, em especial `SAMP/fonts/arial_bold.ttf`, além dos arquivos de dados `SAMP/`. O ZIP SAMP recebido não tem a fonte e pode não ser compatível com Build 69. Não foi testado em telefone, nem instalação, inicialização, conexão, spawn ou coexistência FLA/AML. O nome do arquivo enviado não comprova CLEO; não há arquivo CLEO identificado no APK. Em aparelhos sem ARM de 32 bits não funciona. Use logcat com tags `NyxGame` e `AXL` durante o teste.

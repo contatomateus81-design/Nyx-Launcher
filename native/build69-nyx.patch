@@ -1,0 +1,178 @@
+diff --git a/Android.mk b/Android.mk
+index c3abaec..e5d3934 100644
+--- a/Android.mk
++++ b/Android.mk
+@@ -24,12 +24,13 @@ FILE_LIST += $(wildcard $(LOCAL_PATH)/weiktongames/*.cpp)
+ # vendor
+ FILE_LIST += $(wildcard $(LOCAL_PATH)/vendor/inih/cpp/INIReader.cpp)
+ FILE_LIST += $(wildcard $(LOCAL_PATH)/vendor/inih/ini.c)
+-FILE_LIST += $(wildcard $(LOCAL_PATH)/vendor/RakNet/*.cpp)
+-FILE_LIST += $(wildcard $(LOCAL_PATH)/vendor/RakNet/SAMP/*.cpp)
++FILE_LIST += $(wildcard $(LOCAL_PATH)/vendor/raknet/*.cpp)
++FILE_LIST += $(wildcard $(LOCAL_PATH)/vendor/raknet/SAMP/*.cpp)
+ FILE_LIST += $(wildcard $(LOCAL_PATH)/vendor/imgui/*.cpp)
+ FILE_LIST += $(wildcard $(LOCAL_PATH)/vendor/hash/md5.cpp)
+ 
+ LOCAL_SRC_FILES := $(FILE_LIST:$(LOCAL_PATH)/%=%)
+ 
++LOCAL_C_INCLUDES := $(LOCAL_PATH)
+ LOCAL_CPPFLAGS := -w -s -fvisibility=default -pthread -Wall -fpack-struct=1 -O2 -std=c++14 -fexceptions
+ include $(BUILD_SHARED_LIBRARY)
+\ No newline at end of file
+diff --git a/main.cpp b/main.cpp
+index 9099d1d..722e04f 100644
+--- a/main.cpp
++++ b/main.cpp
+@@ -7,6 +7,8 @@
+ // JNI_VERSION_1_4
+ 
+ #include "main.h"
++#include "nyx_profile.h"
++#include <mutex>
+ #include "game/game.h"
+ #include "net/netgame.h"
+ #include "gui/gui.h"
+@@ -47,7 +49,33 @@ bool bNetworkInited = false;
+ void InitRenderWareFunctions();
+ void InstallGlobalHooks();
+ void ApplyGlobalPatches();
+-void ApplySCAndPatches();
++static std::mutex profileLock;
++static std::string profileHost, profileNick;
++static int profilePort;
++static bool profileConsumed;
++
++static std::string ReadJniString(JNIEnv* env, jstring value) {
++    const char* chars = env->GetStringUTFChars(value, nullptr);
++    if (!chars) return {};
++    std::string copy(chars);
++    env->ReleaseStringUTFChars(value, chars);
++    return copy;
++}
++
++extern "C" JNIEXPORT jboolean JNICALL Java_com_nyxlauncher_app_Build69Profile_nativeConfigure(
++    JNIEnv* env, jclass, jstring host, jint port, jstring nickname) {
++    if (!host || !nickname) return JNI_FALSE;
++    std::string h = ReadJniString(env, host);
++    if (env->ExceptionCheck()) return JNI_FALSE;
++    std::string n = ReadJniString(env, nickname);
++    if (env->ExceptionCheck() || !nyx::validProfile(h, port, n)) return JNI_FALSE;
++    std::lock_guard<std::mutex> guard(profileLock);
++    if (profileConsumed) return JNI_FALSE;
++    profileHost = h;
++    profilePort = port;
++    profileNick = n;
++    return JNI_TRUE;
++}
+ 
+ void InitSAMP(JNIEnv* pEnv, jobject thiz);
+ extern "C"
+@@ -157,7 +185,15 @@ void DoInitStuff()
+ 		{
+ 			if(!pNetGame)
+ 			{
+-				pNetGame = new CNetGame(cryptor::create(SRV_IP, MAX_IP_LENGTH).decrypt(), 1485, "Dev_Weikton", nullptr);
++				std::string host, nick;
++                int port;
++                {
++                    std::lock_guard<std::mutex> guard(profileLock);
++                    if (profileHost.empty()) return;
++                    profileConsumed = true;
++                    host = profileHost; nick = profileNick; port = profilePort;
++                }
++                pNetGame = new CNetGame(host.c_str(), port, nick.c_str(), nullptr);
+                                 		}	
+ 			bNetworkInited = true;
+ 			return;
+@@ -207,14 +243,17 @@ jint JNI_OnLoad(JavaVM *vm, void *reserved)
+ 	g_GTASAAdr = ARMHook::getLibraryAddress("libGTASA.so");
+ 	g_SCANDAdr = ARMHook::getLibraryAddress("libSCAnd.so");
+ 
+-	if(!g_GTASAAdr) std::terminate();
++	if(!g_GTASAAdr) {
++        __android_log_write(ANDROID_LOG_ERROR, "Nyx", "GTA runtime is not loaded in this process");
++        return JNI_ERR;
++    }
+ 
+ 	ARMHook::sa_initializeTrampolines(g_GTASAAdr + 0x180044, 0x800);
+ 
+ 	ApplyGlobalPatches();
+ 	InstallGlobalHooks();
+ 	InitRenderWareFunctions();
+-	ApplySCAndPatches();
++	// Keep the original Social Club flow.
+ 			
+ 	pGame = new CGame();
+ 
+diff --git a/main.h b/main.h
+index 41ffcf1..d491fa6 100644
+--- a/main.h
++++ b/main.h
+@@ -26,8 +26,6 @@
+ 
+ #define SAMP_VERSION	"0.3.7"
+ #define PORT_VERSION	"1.0.0"
+-#define SRV_IP "54.38.117.77"
+-#define MAX_IP_LENGTH 	strlen(SRV_IP)
+ // #define DEBUG_MODE
+ 
+ #define MAX_PLAYERS		1004
+@@ -36,8 +34,8 @@
+ 
+ #define RAKSAMP_CLIENT
+ #define NETCODE_CONNCOOKIELULZ 0x6969
+-#include "vendor/RakNet/SAMP/samp_netencr.h"
+-#include "vendor/RakNet/SAMP/SAMPRPC.h"
++#include "vendor/raknet/SAMP/samp_netencr.h"
++#include "vendor/raknet/SAMP/SAMPRPC.h"
+ 
+ #include "util/util.h"
+ 
+diff --git a/net/netgame.cpp b/net/netgame.cpp
+index d3184ae..1ad32c7 100644
+--- a/net/netgame.cpp
++++ b/net/netgame.cpp
+@@ -5,6 +5,7 @@
+ #include "../main.h"
+ #include "../game/game.h"
+ #include "netgame.h"
++#include "nyx_profile.h"
+ 
+ #include "chatwindow.h"
+ #include "spawnscreen.h"
+@@ -37,14 +38,13 @@ unsigned char GetPacketID(Packet *p)
+ 
+ bool CNetGame::CheckAccessAvailable(const char* szHostOrIp)
+ {
+-	// FLog("%d == %d", strlen(szHostOrIp), MAX_IP_LENGTH);
+-	return (strlen(szHostOrIp) == MAX_IP_LENGTH) ? true : false;
++	return szHostOrIp && nyx::validHost(szHostOrIp);
+ }
+ 
+ CNetGame::CNetGame(const char* szHostOrIp, int iPort, const char* szPlayerName, const char* szPass)
+ {
+ 	strcpy(m_szHostName, "San Andreas Multiplayer");
+-	strncpy(m_szHostOrIp, szHostOrIp, sizeof(m_szHostOrIp));
++	snprintf(m_szHostOrIp, sizeof(m_szHostOrIp), "%s", szHostOrIp ? szHostOrIp : "");
+ 	m_iPort = iPort;
+ 
+ 	m_pPlayerPool = new CPlayerPool();
+diff --git a/net/netgame.h b/net/netgame.h
+index f1ffb51..d604149 100644
+--- a/net/netgame.h
++++ b/net/netgame.h
+@@ -5,10 +5,10 @@
+ #pragma once
+ 
+ // raknet
+-#include "vendor/RakNet/RakClientInterface.h"
+-#include "vendor/RakNet/RakNetworkFactory.h"
+-#include "vendor/RakNet/PacketEnumerations.h"
+-#include "vendor/RakNet/StringCompressor.h"
++#include "vendor/raknet/RakClientInterface.h"
++#include "vendor/raknet/RakNetworkFactory.h"
++#include "vendor/raknet/PacketEnumerations.h"
++#include "vendor/raknet/StringCompressor.h"
+ 
+ #include "localplayer.h"
+ #include "remoteplayer.h"
