@@ -31,15 +31,23 @@ jobs:
         with:
           gradle-version: '8.13'
 
-      # GitHub-hosted Ubuntu runners already provide Android command-line tools.
-      # Avoid android-actions/setup-android here: its legacy "sdkmanager tools"
-      # bootstrap request fails because that obsolete package no longer exists.
+      # The runner has command-line tools preinstalled, but sdkmanager is not
+      # guaranteed to be on PATH. Resolve the executable from ANDROID_SDK_ROOT.
       - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses
+        env:
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+        run: |
+          SDKMANAGER="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses
 
       - name: Install Android build tools
+        env:
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;25.1.8937393" "cmake;3.22.1"
+          SDKMANAGER="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          test -n "$SDKMANAGER"
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "ndk;25.1.8937393" "cmake;3.22.1"
 
       - name: Assemble current Nyx app
         run: gradle :app:assembleDebug --stacktrace
