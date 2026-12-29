@@ -1,0 +1,3 @@
+[submodule "vendor/samp-mobile"]
+	path = vendor/samp-mobile
+	url = https://github.com/siwode1/samp-mobile.git
