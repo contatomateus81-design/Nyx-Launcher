@@ -21,7 +21,7 @@ activity = { group = "androidx.activity", name = "activity", version.ref = "acti
 appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
 easypermissions = { module = "pub.devrel:easypermissions", version.ref = "easypermissions" }
-espresso-core = { group = "androidx.test.espresso", name = "espresso", version.ref = "espressoCore" }
+espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 firebase-crashlytics-ndk = { module = "com.google.firebase:firebase-crashlytics-ndk", version.ref = "firebaseCrashlyticsNdk" }
 github-glide = { module = "com.github.bumptech.glide:glide", version.ref = "glide" }
