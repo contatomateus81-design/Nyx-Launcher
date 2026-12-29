@@ -1,6 +1,20 @@
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+        maven { url "https://maven.aliyun.com/repository/google" }
+        maven { url "https://maven.aliyun.com/repository/jcenter" }
+    }
+    dependencies {
+        // Upstream applies this plugin by ID from the buildscript classpath;
+        // the plugin marker is not published to the Gradle Plugin Portal.
+        classpath "com.joom.paranoid:paranoid-gradle-plugin:0.3.14"
+    }
+}
+
 plugins {
     id 'com.android.application' version '8.8.0' apply false
     id 'com.google.gms.google-services' version '4.4.2' apply false
     id 'com.google.firebase.crashlytics' version '3.0.3' apply false
-    id 'com.joom.paranoid' version '0.3.14' apply false
 }

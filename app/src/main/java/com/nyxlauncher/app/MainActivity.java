@@ -3,7 +3,11 @@ package com.nyxlauncher.app;
 import android.app.Activity;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
@@ -18,7 +22,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 
 public class MainActivity extends Activity {
-    private static final int BG=0xff100e1b, CARD=0xff201a30, WHITE=0xfff7f2ff, MUTED=0xffd2c6e4, ACCENT=0xffd1afff;
+    private static final int BG=0xff100e1b, CARD=0xdd201a30, WHITE=0xfff7f2ff, MUTED=0xffd2c6e4, ACCENT=0xffd1afff;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private TextView gta, result;
     private EditText server, nickname;
@@ -26,9 +30,35 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(BG);
-        ScrollView scroll=new ScrollView(this); scroll.setBackgroundColor(BG); scroll.setFillViewport(true);
-        LinearLayout page=column(); page.setPadding(dp(20),dp(24),dp(20),dp(26)); scroll.addView(page); setContentView(scroll);
+        getWindow().setStatusBarColor(0xff160d22); getWindow().setNavigationBarColor(0xff160d22);
+
+        FrameLayout root=new FrameLayout(this);
+        root.setBackgroundColor(BG);
+        ImageView background=new ImageView(this);
+        background.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        String imageName=getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE
+                ? "backgrounds/nyx-landscape.jpg" : "backgrounds/nyx-portrait.jpg";
+        try (java.io.InputStream in=getAssets().open(imageName)) {
+            android.graphics.Bitmap bitmap=BitmapFactory.decodeStream(in);
+            if(bitmap==null) throw new IOException("Invalid background image: "+imageName);
+            background.setImageDrawable(new BitmapDrawable(getResources(),bitmap));
+        } catch (IOException | RuntimeException ignored) {
+            // Keep a clean purple fallback until the artwork assets are present.
+            GradientDrawable fallback=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[]{0xff100d1c,0xff321347,0xff100d1c});
+            background.setBackground(fallback);
+        }
+        root.addView(background,new FrameLayout.LayoutParams(-1,-1));
+
+        View shade=new View(this);
+        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xb8000000,0x660b0612,0xb8000000}));
+        root.addView(shade,new FrameLayout.LayoutParams(-1,-1));
+
+        ScrollView scroll=new ScrollView(this); scroll.setBackgroundColor(Color.TRANSPARENT); scroll.setFillViewport(true);
+        LinearLayout page=column(); page.setPadding(dp(20),dp(24),dp(20),dp(26)); scroll.addView(page);
+        root.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
+        setContentView(root);
         if(Build.VERSION.SDK_INT>=35) scroll.setOnApplyWindowInsetsListener((v,i)->{
             android.graphics.Insets a=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
             page.setPadding(dp(20)+a.left,dp(24)+a.top,dp(20)+a.right,dp(26)+a.bottom); return i;
