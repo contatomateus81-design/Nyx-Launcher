@@ -12,6 +12,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.InputType;
+import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.*;
@@ -22,114 +23,186 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 
 public class MainActivity extends Activity {
-    private static final int BG=0xff100e1b, CARD=0xdd201a30, WHITE=0xfff7f2ff, MUTED=0xffd2c6e4, ACCENT=0xffd1afff;
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private TextView gta, result;
-    private EditText server, nickname;
+    private static final int WHITE=0xfff7f2ff, MUTED=0xffc9bfd8, ACCENT=0xffc78cff;
+    private static final int PANEL=0xd91a1426, FIELD=0xe6241a32, PURPLE=0xff8b35d1, PURPLE_DARK=0xff57208c;
+    private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    private TextView gta,result;
+    private EditText server,nickname;
     private Button query;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(0xff160d22); getWindow().setNavigationBarColor(0xff160d22);
+        getWindow().setStatusBarColor(0x99100918);
+        getWindow().setNavigationBarColor(0xff100b18);
+        getWindow().getDecorView().setSystemUiVisibility(0);
 
         FrameLayout root=new FrameLayout(this);
-        root.setBackgroundColor(BG);
         ImageView background=new ImageView(this);
         background.setScaleType(ImageView.ScaleType.CENTER_CROP);
         String imageName=getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE
-                ? "backgrounds/nyx-landscape.jpg" : "backgrounds/nyx-portrait.jpg";
-        try (java.io.InputStream in=getAssets().open(imageName)) {
+                ? "backgrounds/nyx-landscape.jpg":"backgrounds/nyx-portrait.jpg";
+        try(java.io.InputStream in=getAssets().open(imageName)){
             android.graphics.Bitmap bitmap=BitmapFactory.decodeStream(in);
-            if(bitmap==null) throw new IOException("Invalid background image: "+imageName);
+            if(bitmap==null)throw new IOException("Invalid background image");
             background.setImageDrawable(new BitmapDrawable(getResources(),bitmap));
-        } catch (IOException | RuntimeException ignored) {
-            // Keep a clean purple fallback until the artwork assets are present.
+        }catch(IOException|RuntimeException ignored){
             GradientDrawable fallback=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                     new int[]{0xff100d1c,0xff321347,0xff100d1c});
             background.setBackground(fallback);
         }
         root.addView(background,new FrameLayout.LayoutParams(-1,-1));
-
         View shade=new View(this);
         shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0xb8000000,0x660b0612,0xb8000000}));
+                new int[]{0xc9000000,0x550b0612,0xe6100715}));
         root.addView(shade,new FrameLayout.LayoutParams(-1,-1));
 
-        ScrollView scroll=new ScrollView(this); scroll.setBackgroundColor(Color.TRANSPARENT); scroll.setFillViewport(true);
-        LinearLayout page=column(); page.setPadding(dp(20),dp(24),dp(20),dp(26)); scroll.addView(page);
+        ScrollView scroll=new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        scroll.setBackgroundColor(Color.TRANSPARENT);
+        LinearLayout page=column();
+        page.setPadding(dp(20),dp(20),dp(20),dp(30));
+        scroll.addView(page);
         root.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
         setContentView(root);
-        if(Build.VERSION.SDK_INT>=35) scroll.setOnApplyWindowInsetsListener((v,i)->{
+        if(Build.VERSION.SDK_INT>=35)scroll.setOnApplyWindowInsetsListener((v,i)->{
             android.graphics.Insets a=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
-            page.setPadding(dp(20)+a.left,dp(24)+a.top,dp(20)+a.right,dp(26)+a.bottom); return i;
+            page.setPadding(dp(20)+a.left,dp(20)+a.top,dp(20)+a.right,dp(30)+a.bottom);
+            return i;
         });
-        ImageView logo=new ImageView(this); logo.setImageResource(R.drawable.ic_nyx);
-        logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        page.addView(logo,new LinearLayout.LayoutParams(dp(68),dp(68)));
-        text(page,"NYX LAUNCHER",30,WHITE,true);
-        text(page,"SA-MP / GTA SAN ANDREAS 2.00",13,ACCENT,true);
-        LinearLayout play=card(page,"01  /  Cliente integrado");
-        text(play,"Prévia: o motor multiplayer ainda não está integrado. Esta versão não abre outro launcher.",15,MUTED,false);
-        Button disabled=new Button(this); disabled.setText("Jogar · indisponível"); disabled.setEnabled(false); play.addView(disabled);
-        LinearLayout device=card(page,"02  /  Diagnóstico do GTA");
-        gta=text(device,"",15,MUTED,false);
-        LinearLayout connect=card(page,"03  /  Perfil e consulta de servidor");
-        text(connect,"Consulta o status por UDP. Não entra no servidor.",14,MUTED,false);
-        server=new EditText(this); server.setId(601); server.setSingleLine(true); server.setTextColor(WHITE); server.setHintTextColor(MUTED);
-        server.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI); server.setHint("servidor.exemplo:7777");
-        server.setText(getPreferences(MODE_PRIVATE).getString("server", "")); connect.addView(server);
-        nickname=new EditText(this); nickname.setId(602); nickname.setSingleLine(true); nickname.setTextColor(WHITE); nickname.setHintTextColor(MUTED);
-        nickname.setHint("Nickname"); nickname.setText(getPreferences(MODE_PRIVATE).getString("nickname","")); connect.addView(nickname);
-        Button save=new Button(this); save.setText("Salvar perfil"); save.setOnClickListener(v->saveProfile()); connect.addView(save);
-        query=new Button(this); query.setText("Consultar servidor"); query.setOnClickListener(v->doQuery()); connect.addView(query);
-        result=text(connect,"",15,WHITE,false); result.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+
+        LinearLayout header=new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        ImageView logo=new ImageView(this);
+        logo.setImageResource(R.drawable.ic_launcher);
+        logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        logo.setBackground(round(0xff21152f,dp(18),0x887f42a8,dp(1)));
+        logo.setClipToOutline(true);
+        header.addView(logo,new LinearLayout.LayoutParams(dp(76),dp(76)));
+        LinearLayout brand=column();
+        brand.setPadding(dp(14),0,0,0);
+        TextView title=text(brand,"NYX",30,WHITE,true);
+        title.setLetterSpacing(0.12f);
+        TextView subtitle=text(brand,"LAUNCHER  /  MOBILE",11,ACCENT,true);
+        subtitle.setLetterSpacing(0.13f);
+        header.addView(brand,new LinearLayout.LayoutParams(-2,-2));
+        page.addView(header);
+        TextView tagline=text(page,"SEU PORTAL PARA O MULTIPLAYER",11,MUTED,true);
+        tagline.setLetterSpacing(0.08f);
+        LinearLayout.LayoutParams tagP=(LinearLayout.LayoutParams)tagline.getLayoutParams();
+        tagP.topMargin=dp(14); tagline.setLayoutParams(tagP);
+
+        LinearLayout play=card(page,"01","CLIENTE MULTIPLAYER");
+        text(play,"O motor SA-MP ainda está em integração. Esta versão permite configurar e consultar servidores, mas não inicia uma sessão de jogo.",13,MUTED,false);
+        Button disabled=actionButton("JOGAR  ·  EM DESENVOLVIMENTO",false);
+        play.addView(disabled,matchTop());
+
+        LinearLayout device=card(page,"02","DIAGNÓSTICO DO DISPOSITIVO");
+        gta=text(device,"Verificando ambiente Android…",13,MUTED,false);
+
+        LinearLayout connect=card(page,"03","SERVIDOR E PERFIL");
+        text(connect,"Salve seu nickname e consulte as informações públicas do servidor.",13,MUTED,false);
+        server=field("Endereço do servidor  ·  exemplo: host:7777");
+        server.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
+        server.setText(getPreferences(MODE_PRIVATE).getString("server",""));
+        connect.addView(server,matchTop());
+        nickname=field("Seu nickname");
+        nickname.setText(getPreferences(MODE_PRIVATE).getString("nickname",""));
+        LinearLayout.LayoutParams fieldP=matchTop(); fieldP.topMargin=dp(10);
+        connect.addView(nickname,fieldP);
+        Button save=actionButton("SALVAR PERFIL",true);
+        LinearLayout.LayoutParams buttonP=matchTop(); buttonP.topMargin=dp(12);
+        connect.addView(save,buttonP); save.setOnClickListener(v->saveProfile());
+        query=actionButton("CONSULTAR SERVIDOR",false);
+        LinearLayout.LayoutParams queryP=matchTop(); queryP.topMargin=dp(8);
+        connect.addView(query,queryP); query.setOnClickListener(v->doQuery());
+        result=text(connect,"",13,WHITE,false);
+        result.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+
+        TextView footer=text(page,"NYX PROJECT  ·  PRÉ-ALFA",10,0xffb7a8c9,true);
+        footer.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams footP=(LinearLayout.LayoutParams)footer.getLayoutParams();
+        footP.topMargin=dp(18); footer.setLayoutParams(footP);
     }
-    @Override public void onResume() {
+
+    @Override public void onResume(){
         super.onResume();
         String msg;
-        try {
+        try{
             PackageInfo p=getPackageManager().getPackageInfo("com.rockstargames.gtasa",0);
-            msg="GTA detectado · versão " + (p.versionName == null ? "não informada" : p.versionName) + ". Detectar o app não dá acesso ao motor.";
-        } catch (PackageManager.NameNotFoundException e) {
-            msg="GTA oficial não detectado neste perfil Android.";
-        }
-        msg+=Build.SUPPORTED_32_BIT_ABIS.length == 0 ? "\nAndroid sem suporte a apps de 32 bits." : "\nABIs de 32 bits: " + String.join(", ",Build.SUPPORTED_32_BIT_ABIS) + ".";
+            msg="GTA detectado · versão "+(p.versionName==null?"não informada":p.versionName)+". A detecção não concede acesso ao motor.";
+        }catch(PackageManager.NameNotFoundException e){msg="GTA oficial não detectado neste perfil Android.";}
+        msg+=Build.SUPPORTED_32_BIT_ABIS.length==0?"\nSem suporte a apps de 32 bits.":"\nABIs de 32 bits: "+String.join(", ",Build.SUPPORTED_32_BIT_ABIS)+".";
         gta.setText(msg);
     }
-    @Override public void onDestroy() { worker.shutdownNow(); super.onDestroy(); }
-    private void saveProfile() {
-        try {
+    @Override public void onDestroy(){worker.shutdownNow();super.onDestroy();}
+
+    private void saveProfile(){
+        try{
             Build69Profile p=Build69Profile.parse(server.getText().toString(),nickname.getText().toString());
             getPreferences(MODE_PRIVATE).edit().putString("server",p.host+":"+p.port).putString("nickname",p.nick).apply();
-            result.setText("Perfil salvo no Nyx. Não inicia o multiplayer.");
-        } catch (IllegalArgumentException e) { result.setText(e.getMessage()); }
+            result.setText("Perfil salvo no Nyx.");
+        }catch(IllegalArgumentException e){result.setText(e.getMessage());}
     }
-    private void doQuery() {
+    private void doQuery(){
         SampQuery.Endpoint e;
-        try { e=SampQuery.Endpoint.parse(server.getText().toString()); }
-        catch (IllegalArgumentException err) { server.setError(err.getMessage()); return; }
-        query.setEnabled(false); result.setText("Consultando…");
+        try{e=SampQuery.Endpoint.parse(server.getText().toString());}
+        catch(IllegalArgumentException err){server.setError(err.getMessage());return;}
+        query.setEnabled(false);result.setText("Consultando servidor…");
         worker.submit(()->{
             String msg;
-            try {
+            try{
                 SampQuery.Info i=SampQuery.query(e,3500);
                 msg=i.name()+"\nJogadores: "+i.players()+"/"+i.capacity()+"\nModo: "+i.mode()+"\nIdioma: "+i.language()+"\nSenha: "+(i.password()?"sim":"não");
-            } catch(SocketTimeoutException err) { msg="Sem resposta UDP. O servidor pode bloquear consultas ou estar indisponível."; }
-            catch(UnknownHostException err) { msg="Não foi possível resolver um IPv4 para esse endereço."; }
-            catch(IOException err) { msg="Falha de rede ou resposta SA-MP inválida."; }
+            }catch(SocketTimeoutException err){msg="Sem resposta UDP. O servidor pode bloquear consultas ou estar indisponível.";}
+            catch(UnknownHostException err){msg="Não foi possível resolver um IPv4 para esse endereço.";}
+            catch(IOException err){msg="Falha de rede ou resposta SA-MP inválida.";}
             final String message=msg;
-            runOnUiThread(()->{ if(!isDestroyed()&&!isFinishing()){ result.setText(message); query.setEnabled(true); }});
+            runOnUiThread(()->{if(!isDestroyed()&&!isFinishing()){result.setText(message);query.setEnabled(true);}});
         });
     }
     private int dp(int v){return Math.round(v*getResources().getDisplayMetrics().density);}
-    private LinearLayout column(){LinearLayout l=new LinearLayout(this); l.setOrientation(1); return l;}
-    private LinearLayout card(LinearLayout parent,String title){
-        LinearLayout l=column(); l.setPadding(dp(16),dp(12),dp(16),dp(14));
-        GradientDrawable g=new GradientDrawable(); g.setColor(CARD); g.setCornerRadius(dp(16)); l.setBackground(g);
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2); p.topMargin=dp(14); parent.addView(l,p); text(l,title,17,ACCENT,true); return l;
+    private LinearLayout column(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
+    private LinearLayout card(LinearLayout parent,String number,String heading){
+        LinearLayout box=column();box.setPadding(dp(16),dp(14),dp(16),dp(16));
+        box.setBackground(round(PANEL,dp(20),0x557f54a0,dp(1)));
+        LinearLayout.LayoutParams p=matchTop();p.topMargin=dp(14);parent.addView(box,p);
+        LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);
+        TextView index=text(line,number,11,ACCENT,true);
+        index.setPadding(0,0,dp(10),0);
+        TextView label=text(line,heading,14,WHITE,true);
+        label.setLetterSpacing(0.045f);
+        box.addView(line);
+        return box;
     }
-    private TextView text(LinearLayout parent,String s,int size,int color,boolean bold){
-        TextView v=new TextView(this); v.setText(s); v.setTextSize(size); v.setTextColor(color); v.setPadding(0,dp(4),0,dp(4));
-        if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD); parent.addView(v); return v;
+    private TextView text(LinearLayout parent,String value,int size,int color,boolean bold){
+        TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);
+        t.setPadding(0,dp(5),0,dp(5));t.setLineSpacing(dp(2),1f);
+        if(bold)t.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+        parent.addView(t);return t;
     }
+    private EditText field(String hint){
+        EditText e=new EditText(this);e.setSingleLine(true);e.setTextSize(14);
+        e.setTextColor(WHITE);e.setHintTextColor(0xffa99ab9);e.setHint(hint);
+        e.setPadding(dp(14),dp(12),dp(14),dp(12));
+        e.setBackground(round(FIELD,dp(12),0x557e5a91,dp(1)));
+        e.setSelectAllOnFocus(false);
+        return e;
+    }
+    private Button actionButton(String label,boolean primary){
+        Button b=new Button(this);b.setText(label);b.setAllCaps(false);
+        b.setTextSize(12);b.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+        b.setLetterSpacing(0.035f);b.setTextColor(primary?WHITE:0xffe4cfff);
+        b.setMinHeight(dp(48));b.setPadding(dp(12),0,dp(12),0);
+        b.setBackground(round(primary?PURPLE:PURPLE_DARK,dp(13),0x887f4da0,dp(1)));
+        b.setElevation(dp(2));
+        if(!primary){b.setBackground(round(0xdd392052,dp(13),0xff8755a0,dp(1)));}
+        return b;
+    }
+    private GradientDrawable round(int fill,int radius,int stroke,int strokeWidth){
+        GradientDrawable d=new GradientDrawable();d.setColor(fill);d.setCornerRadius(radius);
+        d.setStroke(strokeWidth,stroke);return d;
+    }
+    private LinearLayout.LayoutParams matchTop(){return new LinearLayout.LayoutParams(-1,-2);}
 }
