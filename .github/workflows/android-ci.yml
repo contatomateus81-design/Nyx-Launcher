@@ -31,8 +31,11 @@ jobs:
         with:
           gradle-version: '8.13'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # GitHub-hosted Ubuntu runners already provide Android command-line tools.
+      # Avoid android-actions/setup-android here: its legacy "sdkmanager tools"
+      # bootstrap request fails because that obsolete package no longer exists.
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses
 
       - name: Install Android build tools
         run: |
