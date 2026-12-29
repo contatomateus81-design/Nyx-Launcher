@@ -1,4 +1,44 @@
-pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
-rootProject.name = 'NyxLauncher'
-include ':app'
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+def includeSampMobile = providers.gradleProperty("includeSampMobile").orNull == "true"
+def sampMobileDir = file("vendor/samp-mobile")
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    if (includeSampMobile) {
+        if (!file("vendor/samp-mobile/gradle/libs.versions.toml").isFile()) {
+            throw new GradleException(
+                "SA-MP Mobile submodule is missing. Run: git submodule update --init --recursive"
+            )
+        }
+        versionCatalogs {
+            create("libs") {
+                from(files("vendor/samp-mobile/gradle/libs.versions.toml"))
+            }
+        }
+    }
+}
+
+rootProject.name = "NyxLauncher"
+include(":app")
+
+if (includeSampMobile) {
+    if (!sampMobileDir.isDirectory()) {
+        throw new GradleException(
+            "SA-MP Mobile submodule is missing. Run: git submodule update --init --recursive"
+        )
+    }
+    include(":sampmobile")
+    project(":sampmobile").projectDir = file("vendor/samp-mobile/app")
+}
