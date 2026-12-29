@@ -39,7 +39,9 @@ public class MainActivity extends Activity {
         String imageName=getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE
                 ? "backgrounds/nyx-landscape.jpg" : "backgrounds/nyx-portrait.jpg";
         try (java.io.InputStream in=getAssets().open(imageName)) {
-            background.setImageDrawable(new BitmapDrawable(getResources(),BitmapFactory.decodeStream(in)));
+            android.graphics.Bitmap bitmap=BitmapFactory.decodeStream(in);
+            if(bitmap==null) throw new IOException("Invalid background image: "+imageName);
+            background.setImageDrawable(new BitmapDrawable(getResources(),bitmap));
         } catch (IOException | RuntimeException ignored) {
             // Keep a clean purple fallback until the artwork assets are present.
             GradientDrawable fallback=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
