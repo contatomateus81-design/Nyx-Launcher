@@ -15,26 +15,16 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
     }
-
-    if (includeSampMobile) {
-        if (!file("vendor/samp-mobile/gradle/libs.versions.toml").isFile()) {
-            throw new GradleException(
-                "SA-MP Mobile submodule is missing. Run: git submodule update --init --recursive"
-            )
-        }
-        versionCatalogs {
-            create("libs") {
-                from(files("vendor/samp-mobile/gradle/libs.versions.toml"))
-            }
-        }
-    }
 }
 
 rootProject.name = "NyxLauncher"
 include(":app")
 
+// Gradle auto-loads gradle/libs.versions.toml as the default "libs" catalog.
+// The source file is present in this repository for the opt-in upstream module.
 if (includeSampMobile) {
-    if (!sampMobileDir.isDirectory()) {
+    if (!sampMobileDir.isDirectory() ||
+        !file("vendor/samp-mobile/gradle/libs.versions.toml").isFile()) {
         throw new GradleException(
             "SA-MP Mobile submodule is missing. Run: git submodule update --init --recursive"
         )
