@@ -1,18 +1,36 @@
-# Importação da base SA-MP Mobile
+# Base SA-MP Mobile integrada ao Nyx Launcher
 
-A base escolhida para a migração do motor Android é mantida como submódulo Git em
+A base do cliente Android é mantida como submódulo Git em
 `vendor/samp-mobile`, fixado no commit:
 
 `9efbebbe5474b793ce66ebb82dab6547dfe1ab95`
 
 Repositório upstream: https://github.com/siwode1/samp-mobile
 
-## Por que submódulo nesta etapa
+## Integração atual
 
-- Mantém a origem e o commit exato auditado, sem copiar silenciosamente centenas de arquivos.
+O workflow prepara o módulo upstream com a identidade do Nyx e compila um APK
+unificado. O aplicativo contém o launcher upstream e o host Android do cliente
+SA-MP no mesmo pacote. O script de preparação aplica a identidade visual Nyx,
+os recursos em PT-BR e verificações para o fluxo de importação dos dados.
+
+O fluxo de dados já existente funciona assim:
+
+1. O launcher verifica os arquivos essenciais antes de iniciar o cliente.
+2. Se faltarem dados, abre o seletor de documentos Android para escolher um ZIP.
+3. O importador extrai os diretórios reconhecidos para o armazenamento privado
+   do aplicativo.
+4. O cliente de jogo usa esse mesmo diretório como raiz dos dados.
+
+Mais detalhes: [Importação dos dados do GTA San Andreas](GAME-DATA-IMPORT.md).
+
+## Por que submódulo
+
+- Mantém a origem e o commit exato auditado.
 - Permite atualizar a base de forma explícita e revisar cada mudança.
 - Preserva os avisos de licença e os arquivos originais do upstream.
-- Mantém o código atual da Nyx intacto enquanto a integração é feita por etapas.
+- Evita copiar silenciosamente centenas de arquivos de terceiros para a raiz
+  do projeto.
 
 ## Obter o código
 
@@ -28,22 +46,31 @@ Se o projeto já estiver clonado:
 git submodule update --init --recursive
 ```
 
-## Estado e limitações
-
-Este commit registra a dependência-fonte; não conecta ainda o módulo ao Gradle
-da Nyx, não substitui a tela atual e não produz um APK jogável. A integração
-seguinte precisa adaptar applicationId, manifesto, ciclo de vida, superfície,
-JNI e fluxo de perfil/servidor, preservando os carregadores nativos.
+## Dados proprietários do GTA SA
 
 Os arquivos proprietários do GTA SA, APKs comerciais, dados de jogo, chaves e
-credenciais não devem ser adicionados ao repositório. O uso local depende de
-arquivos de jogo que o usuário esteja autorizado a utilizar.
+credenciais não devem ser adicionados ao repositório nem aos artefatos públicos
+do GitHub Actions. O usuário deve importar dados de uma cópia que esteja
+autorizado a utilizar. A versão de referência da base é GTA SA Android 2.10.
 
-## Compatibilidade a validar
+A checagem do importador confirma a presença de arquivos essenciais, mas não
+identifica criptograficamente a origem nem comprova sozinha a versão exata.
 
-A referência inicial é GTA SA Android 2.10 e as ABIs ARM64/ARMv7 declaradas
-pelo upstream. A compatibilidade com SA-MP 0.3.7 e open.mp precisa ser testada
-na integração; 0.3.DL e sistemas específicos de servidores permanecem pendentes
-de investigação e validação. CLEO, ModLoader, AML e MonetLoader também precisam
-de testes reais no dispositivo e não devem ser tratados como universalmente
-compatíveis apenas por estarem presentes na base.
+## Compatibilidade ainda pendente
+
+O código upstream declara suporte a ARM64 e ARMv7. A compilação do APK não
+comprova que o runtime inicia em todos os aparelhos.
+
+A compatibilidade com SA-MP 0.3.7, open.mp, 0.3.DL e sistemas personalizados
+precisa ser testada por protocolo e servidor. CLEO, ModLoader, AML, JPatch e
+MonetLoader estão presentes na base, mas cada carregador e cada tipo de mod
+precisam de testes reais. Não se deve afirmar compatibilidade universal antes
+desses testes.
+
+## Próximas validações de dispositivo
+
+- Importar dados GTA SA Android 2.10 e confirmar que a verificação fica pronta.
+- Abrir o cliente sem depender de outro launcher.
+- Validar renderização, áudio, controles e ciclo de vida.
+- Conectar a um servidor SA-MP de teste e confirmar chegada ao spawn.
+- Testar reconexão, retorno ao launcher e carregadores de mods individualmente.
