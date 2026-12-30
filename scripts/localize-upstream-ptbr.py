@@ -301,7 +301,7 @@ translations = {
 }
 
 # Replace complete Java string tokens, preserving Java escaping and all non-text code.
-literal_re = re.compile(r'"(?:\\\\.|[^"\\\\])*"')
+literal_re = re.compile(r'"(?:\\.|[^"\\])*"')
 missing = {}
 for name, path in files.items():
     if not path.is_file():
