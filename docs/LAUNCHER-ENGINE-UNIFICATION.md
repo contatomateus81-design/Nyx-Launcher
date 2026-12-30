@@ -42,10 +42,12 @@ nativa usa verificações de entrada e inicialização próprias.
 
 ## Validação automatizada
 
-O workflow `.github/workflows/android-ci.yml` compila a aplicação Nyx atual e
-verifica se o módulo upstream opt-in é configurado. A etapa de verificação
-ignora intencionalmente a presença dos arquivos proprietários do GTA SA; isso
-não gera nem valida um APK jogável.
+O workflow `.github/workflows/android-ci.yml` compila a aplicação Nyx atual,
+configura o módulo upstream e executa `:sampmobile:assembleDebug`, incluindo
+as partes Java e C++ do cliente. A execução bem-sucedida em 2026-12-30
+confirma a compilação do módulo, mas usa `-PskipGtasaCheck=true` e não inclui
+os arquivos proprietários do GTA SA. O APK upstream é guardado separadamente
+como artefato compile-only e não é um cliente jogável.
 
 O teste de inicialização real, conexão, spawn, áudio, controles e loaders
 continua exigindo arquivos de jogo autorizados e um dispositivo Android
