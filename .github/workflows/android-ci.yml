@@ -71,3 +71,13 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
+
+      # This is a compile-only upstream APK. It intentionally lacks authorized
+      # GTA:SA runtime files and is not a playable Nyx build.
+      - name: Upload SA-MP Mobile compile-only APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: sampmobile-compile-only-debug
+          path: vendor/samp-mobile/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
