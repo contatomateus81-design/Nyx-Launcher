@@ -55,6 +55,15 @@ jobs:
       - name: Verify optional engine module is configured
         run: gradle -PincludeSampMobile=true :sampmobile:verifyGtasaAssets -PskipGtasaCheck=true --stacktrace
 
+      - name: Apply pinned upstream source compatibility fixes
+        run: bash scripts/prepare-samp-mobile.sh
+
+      # Compile the upstream Java + native C++ client without bundling
+      # proprietary GTA:SA files. This validates source/toolchain integration,
+      # but the resulting module is not a playable client.
+      - name: Compile upstream SA-MP Mobile module (compile-only)
+        run: gradle -PincludeSampMobile=true :sampmobile:assembleDebug -PskipGtasaCheck=true --stacktrace
+
       - name: Upload Nyx debug APK
         uses: actions/upload-artifact@v4
         with:

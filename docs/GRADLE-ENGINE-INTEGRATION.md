@@ -37,6 +37,15 @@ ativados somente com -PincludeSampMobile=true.
 - O módulo upstream ainda é um segundo módulo Android application, com o
   applicationId original com.sampmobile.launcher. Não é ainda o APK único
   final com identidade com.nyxlauncher.app.
+
+- O CI agora executa também :sampmobile:assembleDebug com
+  -PskipGtasaCheck=true. Isso compila Java/C++ e empacota um APK de validação
+  sem os binários/dados proprietários do GTA. Esse artefato não é jogável e
+  não deve ser distribuído como cliente final.
+- O script scripts/prepare-samp-mobile.sh corrige localmente a diferença
+  entre o include <bass.h> e o arquivo upstream Bass.h. A correção é aplicada
+  ao checkout do submódulo antes da compilação, sem alterar o commit upstream.
+
 - Nenhum arquivo proprietário do GTA SA é incluído. O empacotamento completo
   exige os arquivos locais autorizados descritos pelo upstream.
 - A task :sampmobile:verifyGtasaAssets valida a presença dos arquivos locais.
