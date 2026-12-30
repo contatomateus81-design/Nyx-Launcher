@@ -128,3 +128,23 @@ sp = sp.replace(old, 'android:background="@drawable/launcher_backdrop"', 1)
 splash.write_text(sp, encoding="utf-8")
 PY
 
+# Translate all remaining hard-coded upstream Java strings. The script fails
+# the build if any Chinese string literal remains in the launcher-facing files.
+python3 "$ROOT/scripts/localize-upstream-ptbr.py" "$UPSTREAM"
+
+# The importer and game host must use the same app-private game-data directory.
+SAMP_SOURCE="$UPSTREAM/java/com/sampmobile/game/SAMP.java"
+MAIN_SOURCE="$UPSTREAM/java/com/sampmobile/launcher/MainActivity.java"
+IMPORTER_SOURCE="$UPSTREAM/java/com/sampmobile/launcher/utils/GameDataImporter.java"
+test -f "$SAMP_SOURCE"
+test -f "$MAIN_SOURCE"
+test -f "$IMPORTER_SOURCE"
+grep -q 'getExternalFilesDir(null)' "$SAMP_SOURCE"
+grep -q 'getExternalFilesDir(null)' "$MAIN_SOURCE"
+grep -q 'GameDataImporter.findMissingCoreFiles' "$MAIN_SOURCE"
+grep -q 'ensureGameDataOrPrompt()' "$MAIN_SOURCE"
+grep -q 'String gameDir = extDir.toString().concat("/")' "$SAMP_SOURCE"
+grep -q 'applicationId "com.nyxlauncher.app"' "$UPSTREAM_GRADLE"
+grep -q 'nyx-launcher-unified-debug.apk' "$UPSTREAM_GRADLE"
+
+echo "Nyx unified app overlay, PT-BR localization and GTA data import checks passed."
