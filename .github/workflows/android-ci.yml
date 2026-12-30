@@ -55,13 +55,15 @@ jobs:
       - name: Verify optional engine module is configured
         run: gradle -PincludeSampMobile=true :sampmobile:verifyGtasaAssets -PskipGtasaCheck=true --stacktrace
 
-      - name: Apply pinned upstream source compatibility fixes
-        run: bash scripts/prepare-samp-mobile.sh
+      - name: Prepare unified Nyx application overlay
+        run: |
+          bash scripts/prepare-samp-mobile.sh
+          bash scripts/prepare-nyx-unified-app.sh
 
-      # Compile the upstream Java + native C++ client without bundling
-      # proprietary GTA:SA files. This validates source/toolchain integration,
-      # but the resulting module is not a playable client.
-      - name: Compile upstream SA-MP Mobile module (compile-only)
+      # This packages the Nyx-branded upstream launcher and native client in
+      # one APK. It is compile-only because proprietary GTA:SA runtime files
+      # are intentionally not stored in this repository.
+      - name: Build unified Nyx launcher and engine (compile-only)
         run: gradle -PincludeSampMobile=true :sampmobile:assembleDebug -PskipGtasaCheck=true --stacktrace
 
       - name: Upload Nyx debug APK
@@ -72,12 +74,13 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      # This is a compile-only upstream APK. It intentionally lacks authorized
-      # GTA:SA runtime files and is not a playable Nyx build.
-      - name: Upload SA-MP Mobile compile-only APK
+      # One APK contains the Nyx launcher identity and upstream game host.
+      # It is suitable for UI/install smoke tests, not gameplay until runtime
+      # assets are supplied locally and validated on a device.
+      - name: Upload unified Nyx compile-only APK
         uses: actions/upload-artifact@v4
         with:
-          name: sampmobile-compile-only-debug
-          path: vendor/samp-mobile/app/build/outputs/apk/debug/*.apk
+          name: nyx-unified-compile-only-debug
+          path: vendor/samp-mobile/app/build/outputs/apk/debug/nyx-launcher-unified-debug.apk
           if-no-files-found: error
           retention-days: 7
