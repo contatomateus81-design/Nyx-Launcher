@@ -14,10 +14,10 @@ fi
 # Upstream stores Deps/Bass/Bass.h but some translation units include
 # <bass.h>. Normalize all occurrences for case-sensitive Linux filesystems.
 while IFS= read -r -d '' file; do
-  sed -i 's|#include <bass.h>|#include <Bass.h>|g' "$file"
+  sed -i -e 's|#include <bass.h>|#include <Bass.h>|g' -e 's|#include "bass.h"|#include "Bass.h"|g' "$file"
 done < <(grep -RIlZ '#include <bass.h>' "$CPP")
 
-if grep -RIn '#include <bass.h>' "$CPP"; then
+if grep -RInE '#include ([<"]bass.h[>"])' "$CPP"; then
   echo "Unpatched lowercase BASS include remains." >&2
   exit 1
 fi
