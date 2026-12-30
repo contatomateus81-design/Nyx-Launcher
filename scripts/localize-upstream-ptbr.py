@@ -317,10 +317,10 @@ for name, path in files.items():
     # Ignore comments, but fail if any CJK text remains in executable Java
     # source. This catches untranslated literals even if a string contains
     # escaped quotes or line breaks that complicate token matching.
-    without_block_comments = re.sub(r"/\\*.*?\\*/", "", updated, flags=re.S)
-    without_line_comments = re.sub(r"(?m)^\\s*//.*$", "", without_block_comments)
+    without_block_comments = re.sub(r"/\*.*?\*/", "", updated, flags=re.S)
+    without_line_comments = re.sub(r"(?m)^\s*//.*$", "", without_block_comments)
     remaining = [(i, line) for i, line in enumerate(without_line_comments.splitlines(), 1)
-                 if re.search(r"[\\u3400-\\u9fff]", line)]
+                 if re.search(r"[\u3400-\u9fff]", line)]
     if remaining:
         print(f"Untranslated CJK text remains in {name}:")
         for line_no, line in remaining[:80]:
