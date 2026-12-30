@@ -51,10 +51,15 @@ ativados somente com -PincludeSampMobile=true.
 - A task :sampmobile:verifyGtasaAssets valida a presença dos arquivos locais.
   Para um dry-run sem empacotar um APK jogável, o upstream oferece
   -PskipGtasaCheck=true.
-- Não foi executado build Android nem teste em dispositivo nesta alteração.
+- Em 2026-12-30, o workflow GitHub Actions executou com sucesso
+  :sampmobile:assembleDebug para o commit 0128cdeb7d66aeaa62d7033c362298c06e1ab58a.
+  Isso confirma compilação Java/C++ e empacotamento do módulo upstream no CI,
+  sem os arquivos proprietários do GTA SA. Não confirma execução no Android.
+- O CI passa a guardar também o APK upstream compile-only como artefato
+  separado, explicitamente não jogável.
 - Não habilitar o botão Jogar: ainda faltam migração do manifesto/identidade,
-  unificação do processo de UI e engine, configuração de JNI e validação de
-  inicialização, conexão, spawn, controles e carregadores.
+  unificação do processo de UI e engine, configuração do fluxo de JNI/perfil e
+  validação de inicialização, conexão, spawn, controles e carregadores.
 
 A próxima etapa é migrar a UI Nyx e o fluxo de perfil/servidor para o processo
 do cliente upstream, mantendo motor e carregadores no mesmo processo.
