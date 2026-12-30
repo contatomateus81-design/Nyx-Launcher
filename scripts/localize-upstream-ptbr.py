@@ -302,7 +302,6 @@ translations = {
 
 # Replace complete Java string tokens, preserving Java escaping and all non-text code.
 literal_re = re.compile(r'"(?:\\.|[^"\\])*"')
-missing = {}
 for name, path in files.items():
     if not path.is_file():
         raise SystemExit(f"Required upstream source file is missing: {path}")
@@ -311,17 +310,21 @@ for name, path in files.items():
         token = match.group(0)
         value = token[1:-1]
         translated = translations.get(value)
-        if translated is None and re.search(r"[\u3400-\u9fff]", value):
-            missing.setdefault(name, set()).add(value)
-            return token
         return '"' + (translated if translated is not None else value) + '"'
     updated = literal_re.sub(replace_literal, source)
     path.write_text(updated, encoding="utf-8")
 
-if missing:
-    for name, values in missing.items():
-        print(f"Untranslated Java string literals in {name}:")
-        for value in sorted(values):
-            print("  " + value)
-    raise SystemExit("Localization is incomplete; add translations before building.")
+    # Ignore comments, but fail if any CJK text remains in executable Java
+    # source. This catches untranslated literals even if a string contains
+    # escaped quotes or line breaks that complicate token matching.
+    without_block_comments = re.sub(r"/\\*.*?\\*/", "", updated, flags=re.S)
+    without_line_comments = re.sub(r"(?m)^\\s*//.*$", "", without_block_comments)
+    remaining = [(i, line) for i, line in enumerate(without_line_comments.splitlines(), 1)
+                 if re.search(r"[\\u3400-\\u9fff]", line)]
+    if remaining:
+        print(f"Untranslated CJK text remains in {name}:")
+        for line_no, line in remaining[:80]:
+            print(f"  line {line_no}: {line}")
+        raise SystemExit("Localization is incomplete; add translations before building.")
+
 print("PT-BR localization applied to launcher, game-data import, mod manager and settings.")
