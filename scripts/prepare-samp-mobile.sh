@@ -10,12 +10,16 @@ if [[ ! -f "$HEADER" ]]; then
   exit 1
 fi
 
-# The pinned upstream revision stores Deps/Bass/Bass.h but AudioStream.h
-# includes <bass.h>. Linux filesystems are case-sensitive; normalize the
-# include spelling locally without changing or forking the upstream submodule.
-if grep -q '#include <bass.h>' "$HEADER"; then
-  sed -i 's/#include <bass\.h>/#include <Bass.h>/' "$HEADER"
-fi
+# The pinned upstream revision stores Deps/Bass/Bass.h but several C++
+# translation units include <bass.h>. Linux filesystems are case-sensitive;
+# normalize all occurrences locally without changing the upstream submodule.
+while IFS= read -r -d '' file; do
+  sed -i 's/#include <bass\\.h>/#include <Bass.h>/g' "$file"
+done < <(grep -RIlZ '#include <bass.h>' "$UPSTREAM/app/src/main/cpp")
 
-grep -q '#include <Bass.h>' "$HEADER"
-echo "Applied Nyx compatibility patch: AudioStream.h includes Bass.h."
+if grep -RIn '#include <bass.h>' "$UPSTREAM/app/src/main/cpp"; then
+  echo "Unpatched lowercase BASS include remains." >&2
+  exit 1
+fi
+grep -q '#include <Bass.h>' "$UPSTREAM/app/src/main/cpp/SAMPMOBILE/Game/AudioStream.h"
+echo "Applied Nyx compatibility patch: BASS includes use Bass.h."
