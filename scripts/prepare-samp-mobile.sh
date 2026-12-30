@@ -15,7 +15,7 @@ fi
 # <bass.h>. Normalize all occurrences for case-sensitive Linux filesystems.
 while IFS= read -r -d '' file; do
   sed -i -e 's|#include <bass.h>|#include <Bass.h>|g' -e 's|#include "bass.h"|#include "Bass.h"|g' "$file"
-done < <(grep -RIlZ '#include <bass.h>' "$CPP")
+done < <(grep -RIlZ -e '#include <bass.h>' -e '#include "bass.h"' "$CPP")
 
 if grep -RInE '#include ([<"]bass.h[>"])' "$CPP"; then
   echo "Unpatched lowercase BASS include remains." >&2
