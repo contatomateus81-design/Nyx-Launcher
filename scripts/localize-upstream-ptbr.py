@@ -247,6 +247,19 @@ translations = {
     "分享失败: ": "Falha ao compartilhar: ",
     "提示": "Aviso",
 
+    # Common action labels
+    "取消": "Cancelar",
+    "确定": "OK",
+    "保存": "Salvar",
+    "应用": "Aplicar",
+    "关闭": "Fechar",
+    "清空": "Limpar",
+    "复制": "Copiar",
+    "分享": "Compartilhar",
+    "删除": "Excluir",
+    "存相册": "Salvar",
+    "文件大小：%.0f KB": "Tamanho do arquivo: %.0f KB",
+
     # Help and about content
     "1. 在哪里开启和管理模组？\\n": "1. Onde ativar e gerenciar mods?\\n",
     "请返回启动器主界面，点击最左侧导航栏的「模组」板块。您可以在模组板块中统一开启或关闭各类加载器，并单独管理每一个模组包与脚本。\\n\\n": "Volte à tela inicial e abra a seção “Mods” na barra lateral. Nela, você pode ativar ou desativar cada carregador e gerenciar pacotes e scripts individualmente.\\n\\n",
