@@ -88,39 +88,39 @@ public class MainActivity extends Activity {
         subtitle.setLetterSpacing(0.13f);
         header.addView(brand,new LinearLayout.LayoutParams(-2,-2));
         page.addView(header);
-        TextView tagline=text(page,"SEU PORTAL PARA O MULTIPLAYER",11,MUTED,true);
+        TextView tagline=text(page,getString(R.string.tagline),11,MUTED,true);
         tagline.setLetterSpacing(0.08f);
         LinearLayout.LayoutParams tagP=(LinearLayout.LayoutParams)tagline.getLayoutParams();
         tagP.topMargin=dp(14); tagline.setLayoutParams(tagP);
 
-        LinearLayout play=card(page,"01","CLIENTE MULTIPLAYER");
-        text(play,"O motor SA-MP ainda está em integração. Esta versão permite configurar e consultar servidores, mas não inicia uma sessão de jogo.",13,MUTED,false);
-        Button disabled=actionButton("JOGAR  ·  EM DESENVOLVIMENTO",false);
+        LinearLayout play=card(page,"01",getString(R.string.section_client));
+        text(play,getString(R.string.client_status),13,MUTED,false);
+        Button disabled=actionButton(getString(R.string.play_development),false);
         play.addView(disabled,matchTop());
 
-        LinearLayout device=card(page,"02","DIAGNÓSTICO DO DISPOSITIVO");
-        gta=text(device,"Verificando ambiente Android…",13,MUTED,false);
+        LinearLayout device=card(page,"02",getString(R.string.section_device));
+        gta=text(device,getString(R.string.checking_android),13,MUTED,false);
 
-        LinearLayout connect=card(page,"03","SERVIDOR E PERFIL");
-        text(connect,"Salve seu nickname e consulte as informações públicas do servidor.",13,MUTED,false);
-        server=field("Endereço do servidor  ·  exemplo: host:7777");
+        LinearLayout connect=card(page,"03",getString(R.string.section_server_profile));
+        text(connect,getString(R.string.server_profile_help),13,MUTED,false);
+        server=field(getString(R.string.server_hint));
         server.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
         server.setText(getPreferences(MODE_PRIVATE).getString("server",""));
         connect.addView(server,matchTop());
-        nickname=field("Seu nickname");
+        nickname=field(getString(R.string.nickname_hint));
         nickname.setText(getPreferences(MODE_PRIVATE).getString("nickname",""));
         LinearLayout.LayoutParams fieldP=matchTop(); fieldP.topMargin=dp(10);
         connect.addView(nickname,fieldP);
-        Button save=actionButton("SALVAR PERFIL",true);
+        Button save=actionButton(getString(R.string.save_profile),true);
         LinearLayout.LayoutParams buttonP=matchTop(); buttonP.topMargin=dp(12);
         connect.addView(save,buttonP); save.setOnClickListener(v->saveProfile());
-        query=actionButton("CONSULTAR SERVIDOR",false);
+        query=actionButton(getString(R.string.query_server),false);
         LinearLayout.LayoutParams queryP=matchTop(); queryP.topMargin=dp(8);
         connect.addView(query,queryP); query.setOnClickListener(v->doQuery());
         result=text(connect,"",13,WHITE,false);
         result.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
 
-        TextView footer=text(page,"NYX PROJECT  ·  PRÉ-ALFA",10,0xffb7a8c9,true);
+        TextView footer=text(page,getString(R.string.footer),10,0xffb7a8c9,true);
         footer.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams footP=(LinearLayout.LayoutParams)footer.getLayoutParams();
         footP.topMargin=dp(18); footer.setLayoutParams(footP);
@@ -131,9 +131,9 @@ public class MainActivity extends Activity {
         String msg;
         try{
             PackageInfo p=getPackageManager().getPackageInfo("com.rockstargames.gtasa",0);
-            msg="GTA detectado · versão "+(p.versionName==null?"não informada":p.versionName)+". A detecção não concede acesso ao motor.";
-        }catch(PackageManager.NameNotFoundException e){msg="GTA oficial não detectado neste perfil Android.";}
-        msg+=Build.SUPPORTED_32_BIT_ABIS.length==0?"\nSem suporte a apps de 32 bits.":"\nABIs de 32 bits: "+String.join(", ",Build.SUPPORTED_32_BIT_ABIS)+".";
+            msg=getString(R.string.gta_detected)+(p.versionName==null?getString(R.string.not_reported):p.versionName)+getString(R.string.gta_detection_note);
+        }catch(PackageManager.NameNotFoundException e){msg=getString(R.string.gta_not_detected);}
+        msg+=Build.SUPPORTED_32_BIT_ABIS.length==0?"\n"+getString(R.string.no_32bit_support):"\n"+getString(R.string.abis_32bit)+String.join(", ",Build.SUPPORTED_32_BIT_ABIS)+".";
         gta.setText(msg);
     }
     @Override public void onDestroy(){worker.shutdownNow();super.onDestroy();}
@@ -142,22 +142,22 @@ public class MainActivity extends Activity {
         try{
             Build69Profile p=Build69Profile.parse(server.getText().toString(),nickname.getText().toString());
             getPreferences(MODE_PRIVATE).edit().putString("server",p.host+":"+p.port).putString("nickname",p.nick).apply();
-            result.setText("Perfil salvo no Nyx.");
+            result.setText(getString(R.string.profile_saved));
         }catch(IllegalArgumentException e){result.setText(e.getMessage());}
     }
     private void doQuery(){
         SampQuery.Endpoint e;
         try{e=SampQuery.Endpoint.parse(server.getText().toString());}
         catch(IllegalArgumentException err){server.setError(err.getMessage());return;}
-        query.setEnabled(false);result.setText("Consultando servidor…");
+        query.setEnabled(false);result.setText(getString(R.string.querying_server));
         worker.submit(()->{
             String msg;
             try{
                 SampQuery.Info i=SampQuery.query(e,3500);
-                msg=i.name()+"\nJogadores: "+i.players()+"/"+i.capacity()+"\nModo: "+i.mode()+"\nIdioma: "+i.language()+"\nSenha: "+(i.password()?"sim":"não");
-            }catch(SocketTimeoutException err){msg="Sem resposta UDP. O servidor pode bloquear consultas ou estar indisponível.";}
-            catch(UnknownHostException err){msg="Não foi possível resolver um IPv4 para esse endereço.";}
-            catch(IOException err){msg="Falha de rede ou resposta SA-MP inválida.";}
+                msg=i.name()+"\n"+getString(R.string.players)+i.players()+"/"+i.capacity()+"\n"+getString(R.string.mode)+i.mode()+"\n"+getString(R.string.language)+i.language()+"\n"+getString(R.string.password)+(i.password()?getString(R.string.yes):getString(R.string.no));
+            }catch(SocketTimeoutException err){msg=getString(R.string.udp_no_response);}
+            catch(UnknownHostException err){msg=getString(R.string.ipv4_resolution_failed);}
+            catch(IOException err){msg=getString(R.string.network_or_samp_error);}
             final String message=msg;
             runOnUiThread(()->{if(!isDestroyed()&&!isFinishing()){result.setText(message);query.setEnabled(true);}});
         });

@@ -12,13 +12,11 @@ permissions:
 
 jobs:
   nyx-ui:
-    name: Build Nyx launcher shell
+    name: Build Nyx launcher UI
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout (including pinned engine source)
+      - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -31,8 +29,6 @@ jobs:
         with:
           gradle-version: '8.13'
 
-      # The runner has command-line tools preinstalled, but sdkmanager is not
-      # guaranteed to be on PATH. Resolve the executable from ANDROID_SDK_ROOT.
       - name: Accept Android SDK licenses
         env:
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -47,40 +43,15 @@ jobs:
         run: |
           SDKMANAGER="$(find "$ANDROID_SDK_ROOT/cmdline-tools" -type f -name sdkmanager | head -n 1)"
           test -n "$SDKMANAGER"
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "ndk;25.1.8937393" "cmake;3.22.1"
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Assemble current Nyx app
+      - name: Compile standalone Nyx launcher UI
         run: gradle :app:assembleDebug --stacktrace
 
-      - name: Verify optional engine module is configured
-        run: gradle -PincludeSampMobile=true :sampmobile:verifyGtasaAssets -PskipGtasaCheck=true --stacktrace
-
-      - name: Prepare unified Nyx application overlay
-        run: |
-          bash scripts/prepare-samp-mobile.sh
-          bash scripts/prepare-nyx-unified-app.sh
-
-      # This packages the Nyx-branded upstream launcher and native client in
-      # one APK. It is compile-only because proprietary GTA:SA runtime files
-      # are intentionally not stored in this repository.
-      - name: Build unified Nyx launcher and engine (compile-only)
-        run: gradle -PincludeSampMobile=true :sampmobile:assembleDebug -PskipGtasaCheck=true --stacktrace
-
-      - name: Upload Nyx debug APK
+      - name: Upload Nyx launcher UI APK
         uses: actions/upload-artifact@v4
         with:
-          name: nyx-launcher-debug
+          name: nyx-launcher-pt-br-debug
           path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-          retention-days: 7
-
-      # One APK contains the Nyx launcher identity and upstream game host.
-      # It is suitable for UI/install smoke tests, not gameplay until runtime
-      # assets are supplied locally and validated on a device.
-      - name: Upload unified Nyx compile-only APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: nyx-unified-compile-only-debug
-          path: vendor/samp-mobile/app/build/outputs/apk/debug/nyx-launcher-unified-debug.apk
           if-no-files-found: error
           retention-days: 7

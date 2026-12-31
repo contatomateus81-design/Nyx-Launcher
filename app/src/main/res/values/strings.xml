@@ -1,3 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Nyx Launcher</string>
+  <string name="app_name">Nyx Launcher</string>
+  <string name="tagline">SEU PORTAL PARA O MULTIPLAYER</string>
+  <string name="section_client">CLIENTE MULTIPLAYER</string>
+  <string name="client_status">O motor SA-MP ainda está em integração. Esta versão permite configurar e consultar servidores, mas não inicia uma sessão de jogo.</string>
+  <string name="play_development">JOGAR  ·  EM DESENVOLVIMENTO</string>
+  <string name="section_device">DIAGNÓSTICO DO DISPOSITIVO</string>
+  <string name="checking_android">Verificando ambiente Android…</string>
+  <string name="section_server_profile">SERVIDOR E PERFIL</string>
+  <string name="server_profile_help">Salve seu nickname e consulte as informações públicas do servidor.</string>
+  <string name="server_hint">Endereço do servidor  ·  exemplo: host:7777</string>
+  <string name="nickname_hint">Seu nickname</string>
+  <string name="save_profile">SALVAR PERFIL</string>
+  <string name="query_server">CONSULTAR SERVIDOR</string>
+  <string name="footer">NYX PROJECT  ·  PRÉ-ALFA</string>
+  <string name="gta_detected">GTA detectado · versão </string>
+  <string name="not_reported">não informada</string>
+  <string name="gta_detection_note">. A detecção não concede acesso ao motor.</string>
+  <string name="gta_not_detected">GTA oficial não detectado neste perfil Android.</string>
+  <string name="no_32bit_support">Sem suporte a apps de 32 bits.</string>
+  <string name="abis_32bit">ABIs de 32 bits: </string>
+  <string name="profile_saved">Perfil salvo no Nyx.</string>
+  <string name="querying_server">Consultando servidor…</string>
+  <string name="players">Jogadores: </string>
+  <string name="mode">Modo: </string>
+  <string name="language">Idioma: </string>
+  <string name="password">Senha: </string>
+  <string name="yes">sim</string>
+  <string name="no">não</string>
+  <string name="udp_no_response">Sem resposta UDP. O servidor pode bloquear consultas ou estar indisponível.</string>
+  <string name="ipv4_resolution_failed">Não foi possível resolver um IPv4 para esse endereço.</string>
+  <string name="network_or_samp_error">Falha de rede ou resposta SA-MP inválida.</string>
 </resources>
