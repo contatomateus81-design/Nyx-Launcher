@@ -133,7 +133,7 @@ public class MainActivity extends Activity {
             PackageInfo p=getPackageManager().getPackageInfo("com.rockstargames.gtasa",0);
             msg=getString(R.string.gta_detected)+(p.versionName==null?getString(R.string.not_reported):p.versionName)+getString(R.string.gta_detection_note);
         }catch(PackageManager.NameNotFoundException e){msg=getString(R.string.gta_not_detected);}
-        msg+=Build.SUPPORTED_32_BIT_ABIS.length==0?"\nSem suporte a apps de 32 bits.":"\nABIs de 32 bits: "+String.join(", ",Build.SUPPORTED_32_BIT_ABIS)+".";
+        msg+=Build.SUPPORTED_32_BIT_ABIS.length==0?"\n"+getString(R.string.no_32bit_support):"\n"+getString(R.string.abis_32bit)+String.join(", ",Build.SUPPORTED_32_BIT_ABIS)+".";
         gta.setText(msg);
     }
     @Override public void onDestroy(){worker.shutdownNow();super.onDestroy();}
